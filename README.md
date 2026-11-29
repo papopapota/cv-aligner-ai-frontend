@@ -117,10 +117,10 @@ import { UploadCvForm } from "@/features/upload-cv/ui/upload-cv-form";
 
 | Capa | Slices |
 | --- | --- |
-| `views/` | `auth`, `document-upload`, `cv-optimization`, `cv-editor`, `applications` |
-| `widgets/` | `upload-panel`, `optimization-result`, `cv-diff-viewer`, `ats-score-dashboard`, `applications-table` |
-| `features/` | `auth-by-email`, `upload-cv`, `upload-job-text`, `extract-job-url`, `edit-cv`, `create-application`, `update-application-status`, `delete-application` |
-| `entities/` | `cv`, `job-vacancy`, `application`, `user` |
+| `views/` | `auth`, `document-upload`, `cv-optimization`, `cv-editor`, `interview-questions`, `applications` |
+| `widgets/` | `upload-panel`, `optimization-result`, `cv-diff-viewer`, `ats-score-dashboard`, `interview-questions`, `applications-table` |
+| `features/` | `auth-by-email`, `upload-cv`, `upload-job-text`, `extract-job-url`, `edit-cv`, `generate-interview-questions`, `create-application`, `update-application-status`, `delete-application` |
+| `entities/` | `cv`, `job-vacancy`, `interview-question`, `application`, `user` |
 | `shared/` | `ui`, `api`, `hooks`, `lib`, `types` |
 
 ### Migración desde la estructura actual
@@ -198,9 +198,10 @@ El flujo de optimización es asíncrono:
 | Subida | `POST /cvs` (multipart `cv_file`) | Devuelve `202` con el `id` y `action_required`. |
 | Parseo | `GET /cvs/{id}` | Polling hasta `status = PARSED` (o error / `REUPLOAD_CV`). |
 | Optimización | `POST /cvs/{id}/optimize` (`{ "job_description": "..." }`) | Devuelve `optimized_content`, `optimized_body`, `personal_info` y las métricas ATS. |
+| Preguntas de entrevista | `POST /cvs/{id}/interview-questions` (`{ "job_description": "..." }`) | Devuelve `technical_questions` y `behavioral_questions` con pregunta y respuesta sugerida. |
 | Contenido original | `GET /cvs/{id}/content?include_structured=true` | Alimenta el panel de solo lectura del editor. |
 
-La ruta `/analysis` muestra las métricas y enlaza a `/analysis/editor`. La vista `views/cv-editor` compone `widgets/cv-diff-viewer`, que usa la feature `edit-cv` para parsear secciones, comparar con el CV original, guardar borradores en `sessionStorage` y exportar el resultado a PDF con `jsPDF` (import dinámico en el cliente).
+La ruta `/analysis` muestra las métricas y enlaza a `/analysis/editor` y a `/analysis/interview-questions`. La vista `views/cv-editor` compone `widgets/cv-diff-viewer`, que usa la feature `edit-cv` para parsear secciones, comparar con el CV original, guardar borradores en `sessionStorage` y exportar el resultado a PDF con `jsPDF` (import dinámico en el cliente). La vista `views/interview-questions` compone `widgets/interview-questions`, que solicita las preguntas con un botón y usa el `cv_id` del resultado optimizado guardado en `sessionStorage`. La descripción de la vacante también se guarda en `sessionStorage` al optimizar, de modo que el campo aparece precargado y editable en esta vista.
 
 ## Scripts disponibles
 
