@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, jest } from "@jest/globals"
 
+import { INTERVIEW_JOB_DESCRIPTION_STORAGE_KEY } from "@/features/generate-interview-questions"
 import { API_URL } from "@/shared/api"
 import { mockPush } from "../../../../jest.setup"
 import { UploadPanel } from "./upload-panel"
@@ -155,6 +156,11 @@ describe("UploadPanel", () => {
       job_description:
         "Buscamos una persona con experiencia en React, TypeScript y testing automatizado.",
     })
+    expect(
+      window.sessionStorage.getItem(INTERVIEW_JOB_DESCRIPTION_STORAGE_KEY)
+    ).toBe(
+      "Buscamos una persona con experiencia en React, TypeScript y testing automatizado."
+    )
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith("/analysis")

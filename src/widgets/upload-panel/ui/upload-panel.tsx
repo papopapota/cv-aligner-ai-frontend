@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowRight, CircleAlert } from "lucide-react"
 
 import type { JobVacancy } from "@/entities/job-vacancy"
+import { saveInterviewJobDescription } from "@/features/generate-interview-questions"
 import { saveOptimizationResult } from "@/features/optimize-cv"
 import { CvDropzone, type CvUpload } from "@/features/upload-cv"
 import {
@@ -86,6 +87,7 @@ export function UploadPanel() {
     }
 
     saveOptimizationResult(result)
+    saveInterviewJobDescription(vacancy.description)
     router.push("/analysis")
   }
 
