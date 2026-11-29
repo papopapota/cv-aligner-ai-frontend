@@ -53,7 +53,7 @@ Versiones verificadas en el entorno de desarrollo actual.
 
 - Tailwind CSS v4 se configura desde `src/app/globals.css` mediante `@import "tailwindcss"` y variables CSS. No existe `tailwind.config.*` ni `postcss.config.*`.
 - Los estilos globales, tokens de color, radios y variantes oscuras viven en `src/app/globals.css`.
-- `next.config.ts` habilita `cacheComponents`, `partialPrefetching` y las reglas de Turbopack para procesar CSS.
+- `next.config.ts` habilita `output: "standalone"`, `cacheComponents`, `partialPrefetching` y las reglas de Turbopack para procesar CSS.
 - La combinación condicional de clases debe realizarse siempre con `cn()`.
 
 ## Arquitectura Feature-Sliced Design
@@ -117,10 +117,10 @@ import { UploadCvForm } from "@/features/upload-cv/ui/upload-cv-form";
 
 | Capa | Slices |
 | --- | --- |
-| `views/` | `auth`, `document-upload`, `cv-optimization`, `cv-editor`, `applications` |
-| `widgets/` | `upload-panel`, `optimization-result`, `cv-diff-viewer`, `ats-score-dashboard`, `applications-table` |
-| `features/` | `auth-by-email`, `upload-cv`, `upload-job-text`, `extract-job-url`, `edit-cv`, `create-application`, `update-application-status`, `delete-application` |
-| `entities/` | `cv`, `job-vacancy`, `application`, `user` |
+| `views/` | `auth`, `document-upload`, `cv-optimization`, `cv-editor`, `interview-questions`, `applications` |
+| `widgets/` | `upload-panel`, `optimization-result`, `cv-diff-viewer`, `ats-score-dashboard`, `interview-questions`, `applications-table` |
+| `features/` | `auth-by-email`, `upload-cv`, `upload-job-text`, `extract-job-url`, `edit-cv`, `generate-interview-questions`, `create-application`, `update-application-status`, `delete-application` |
+| `entities/` | `cv`, `job-vacancy`, `interview-question`, `application`, `user` |
 | `shared/` | `ui`, `api`, `hooks`, `lib`, `types` |
 
 ### Migración desde la estructura actual
@@ -198,9 +198,10 @@ El flujo de optimización es asíncrono:
 | Subida | `POST /cvs` (multipart `cv_file`) | Devuelve `202` con el `id` y `action_required`. |
 | Parseo | `GET /cvs/{id}` | Polling hasta `status = PARSED` (o error / `REUPLOAD_CV`). |
 | Optimización | `POST /cvs/{id}/optimize` (`{ "job_description": "..." }`) | Devuelve `optimized_content`, `optimized_body`, `personal_info` y las métricas ATS. |
+| Preguntas de entrevista | `POST /cvs/{id}/interview-questions` (`{ "job_description": "..." }`) | Devuelve `technical_questions` y `behavioral_questions` con pregunta y respuesta sugerida. |
 | Contenido original | `GET /cvs/{id}/content?include_structured=true` | Alimenta el panel de solo lectura del editor. |
 
-La ruta `/analysis` muestra las métricas y enlaza a `/analysis/editor`. La vista `views/cv-editor` compone `widgets/cv-diff-viewer`, que usa la feature `edit-cv` para parsear secciones, comparar con el CV original, guardar borradores en `sessionStorage` y exportar el resultado a PDF con `jsPDF` (import dinámico en el cliente).
+La ruta `/analysis` muestra las métricas y enlaza a `/analysis/editor` y a `/analysis/interview-questions`. La vista `views/cv-editor` compone `widgets/cv-diff-viewer`, que usa la feature `edit-cv` para parsear secciones, comparar con el CV original, guardar borradores en `sessionStorage` y exportar el resultado a PDF con `jsPDF` (import dinámico en el cliente). La vista `views/interview-questions` compone `widgets/interview-questions`, que solicita las preguntas con un botón y usa el `cv_id` del resultado optimizado guardado en `sessionStorage`. La descripción de la vacante también se guarda en `sessionStorage` al optimizar, de modo que el campo aparece precargado y editable en esta vista.
 
 ## Scripts disponibles
 
@@ -236,6 +237,33 @@ pnpm dev
 La aplicación estará disponible en [http://localhost:3000](http://localhost:3000).
 
 Para conectar el frontend con el backend, crea `.env` con `NEXT_PUBLIC_BACKEND_URL` apuntando a la API REST de `cv-aligner-ai-backend`.
+
+### Imagen Docker de producción
+
+El `Dockerfile` usa un build multi-stage con `output: "standalone"` y una imagen final distroless no root. Las imágenes base están fijadas por digest; actualízalas de forma periódica para recibir parches de seguridad.
+
+```bash
+docker build \
+  --target runner \
+  --build-arg NEXT_PUBLIC_BACKEND_URL=https://api.example.com \
+  -t cv-aligner-ai-frontend:local \
+  .
+
+docker run --rm -p 3000:3000 cv-aligner-ai-frontend:local
+```
+
+`NEXT_PUBLIC_BACKEND_URL` se incrusta en el bundle durante `next build`: cada entorno necesita su propia imagen. La aplicación escucha en `0.0.0.0:3000` y usa el usuario `65532`. La imagen final no contiene shell ni gestor de paquetes; usa probes HTTP para verificar el contenedor y la variante `debug-nonroot` de distroless solo para depuración puntual. La ruta `/app/.next/cache` se crea escribible para `cacheComponents`; en producción conviene montar un volumen persistente o un `emptyDir` por pod según el número de réplicas. El arranque se ha verificado con `--read-only`, `--cap-drop=ALL` y `--security-opt no-new-privileges`, montando solo esa ruta como `tmpfs`.
+
+Para escanear la imagen de forma local:
+
+```bash
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+  aquasec/trivy:latest image \
+  --scanners vuln --severity CRITICAL,HIGH \
+  cv-aligner-ai-frontend:local
+```
+
+Los hallazgos que no tengan versión corregida publicada se pueden filtrar con `--ignore-unfixed`; cuando aparezca un parche, actualiza los digests del `Dockerfile` y reconstruye.
 
 ### Verificación
 

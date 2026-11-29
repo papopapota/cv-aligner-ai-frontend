@@ -10,6 +10,7 @@ import { BrandMark } from "./brand-mark"
 const navigation = [
   { href: "/upload", label: "Cargar documentos" },
   { href: "/analysis", label: "Diagnóstico ATS" },
+  { href: "/analysis/interview-questions", label: "Preguntas de entrevista" },
   { href: "/applications", label: "Mis Postulaciones" }
 ]
 
