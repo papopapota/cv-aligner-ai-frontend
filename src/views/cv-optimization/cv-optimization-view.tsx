@@ -25,9 +25,17 @@ export function CvOptimizationView() {
         >
           Volver a carga
         </Link>
-        <Link href="/analysis/editor" className={buttonVariants()}>
-          Editar CV
-        </Link>
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <Link
+            href="/analysis/interview-questions"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Preparar entrevista
+          </Link>
+          <Link href="/analysis/editor" className={buttonVariants()}>
+            Editar CV
+          </Link>
+        </div>
       </div>
     </div>
   )
